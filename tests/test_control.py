@@ -175,7 +175,7 @@ def test_command_when_not_running(program, capsys):
 
 def test_hotkey_commands_start_fast():
     """They must not load the camera, the GPU or the models."""
-    code = "import sys, slipring.cli; print(any(m in sys.modules for m in ('cv2', 'mediapipe', 'onnxruntime', 'numpy')))"
+    code = "import sys, slipring.cli; print(any(m in sys.modules for m in ('cv2', 'mediapipe', 'openvino', 'numpy')))"
     assert subprocess.run([sys.executable, "-c", code], capture_output=True, text=True).stdout.strip() == "False"
 
 

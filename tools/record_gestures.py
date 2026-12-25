@@ -54,7 +54,7 @@ print(f"Get in frame. Recording {total / 60:.1f} minutes to {out}. Ctrl+C to sto
 time.sleep(4)
 recorder = subprocess.Popen(
     ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1920x1080",
-     "-framerate", "30", "-i", "/dev/video0", "-t", str(total), "-pix_fmt", "yuv420p", "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", out],
+     "-framerate", "30", "-i", "/dev/video0", "-t", str(total), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", out],
     stdin=subprocess.DEVNULL, start_new_session=True)  # so Ctrl+C lets us stop it cleanly
 start, cues = time.monotonic(), []
 try:

@@ -6,15 +6,17 @@ readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{ name = "Muhammad Ahsan Ayaz" }]
+# The original by Muhammad Ahsan Ayaz: https://github.com/AhsanAyaz/slipring
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "mediapipe>=1.5",
-    "onnxruntime-gpu[cuda,cudnn]>=1.32",
+    "openvino>=2026.5",
     "moderngl>=5.13",
     "numpy>=2.5",
 ]
 [project.urls]
-Repository = "https://github.com/AhsanAyaz/slipring"
+Repository = "https://github.com/hoebbelsB/slipring"
+Original = "https://github.com/AhsanAyaz/slipring"
 
 [project.scripts]
 slipring = "slipring.cli:main"

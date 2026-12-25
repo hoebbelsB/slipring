@@ -7,36 +7,53 @@ Your chair is empty, but everyone can still hear you. Do it again to come back.
 
 *Recorded live in Google Meet. [Watch the full clip with sound](docs/media/slipring-demo.mp4) (24 seconds, with bright flashes).*
 
-Slipring sits between your webcam and Google Meet as a virtual camera and microphone. Everything runs on your own computer.
+> **This is a fork that needs no NVIDIA card.** It is [AhsanAyaz/slipring](https://github.com/AhsanAyaz/slipring), changed on
+> 2026-12-25 to track the outline on the processor with OpenVINO instead of on the graphics card with CUDA, and to work on
+> Pop!_OS and Ubuntu 24.04. [What changed](#what-this-fork-changes).
+
+Slipring sits between your webcam and Google Meet as a virtual camera and microphone. Your picture and voice are handled on your own
+computer; see [Privacy](#privacy) for what MediaPipe reports.
 
 - **Gesture or hotkey** to vanish and appear
-- **Your outline, not a box:** a body-shaped flash, tracked live on the graphics card
+- **Your outline, not a box:** a body-shaped flash, tracked live on the processor
 - **Your voice stays live** while you are gone, and a label on your own screen keeps reminding you
 - **Works in OBS too**, for recording
 
 ## Will it work for me?
-It was built for one desk: Arch Linux, Hyprland, an RTX 2070 Super, an OBSBOT Tiny 3 Lite and Google Meet in Chrome.
-Nothing else has been tested.
+The original was built for Arch Linux, Hyprland, an RTX 2070 Super and an OBSBOT Tiny 3 Lite. This fork was made on a laptop with
+a Ryzen 7 PRO 7840U, its built-in Radeon 780M and Pop!_OS 24.04 (COSMIC). Nothing else has been tested.
 
 | Needed | Notes |
 |---|---|
 | Linux with PipeWire | No Windows or macOS version |
-| NVIDIA graphics card | Without one the outline runs on the processor, probably too slowly for the flash |
+| A fast processor | 8 cores of AMD Zen 4 are enough. Others: try `tools/dry_run.py` below. Zen 4 and newer have bf16, which helps a lot |
+| Any graphics with OpenGL 3.3 | Draws the flash. The one built into the processor is enough |
 | A 1080p webcam | If its exposure, colour and focus cannot be controlled, Slipring leaves them on automatic |
 | Headphones | Otherwise the call hears the sounds twice |
 | A desktop with layer-shell, such as Hyprland, Sway or KDE | Only for the on-screen label |
 
 ## Install
+On Pop!_OS or Ubuntu 24.04, with [uv](https://docs.astral.sh/uv/) installed:
+
+    sudo apt install git ffmpeg v4l-utils psmisc v4l2loopback-dkms gir1.2-gtklayershell-0.1 python3-gi python3-gi-cairo
+
 On Arch:
 
     sudo pacman -S --needed uv git ffmpeg v4l-utils psmisc v4l2loopback-dkms linux-headers gtk4-layer-shell python-gobject
-    git clone https://github.com/AhsanAyaz/slipring && cd slipring
-    uv sync                                  # large: it includes NVIDIA's CUDA libraries
+
+Then, on either:
+
+    git clone https://github.com/hoebbelsB/slipring && cd slipring
+    uv sync
     uv run python tools/fetch_models.py      # 23 MB, checked against known checksums
     uv run python -m slipring.config         # creates ~/.config/slipring
 
-`linux-headers` must match your kernel (`linux-lts-headers` for `linux-lts`, and so on).
+On Arch, `linux-headers` must match your kernel (`linux-lts-headers` for `linux-lts`, and so on).
 Then follow [docs/setup.md](docs/setup.md) for the virtual camera, the `slipring` command and the hotkeys.
+
+Can your computer keep up? With a 1080p recording of yourself at your desk and then of the empty room, two seconds or more each:
+
+    uv run python tools/dry_run.py recording.mp4
 
 ## Before a meeting (about a minute)
 1. Set your lights and chair. Turn off any tracking the camera does itself. Put your headphones on.
@@ -74,12 +91,25 @@ name another. Any audio file you have the rights to can be a sound. Test a new o
 (`uv run python tools/ping_test.py pings`): Meet's noise cancellation removes sounds that are unlike speech.
 
 ## How it works
-MediaPipe finds the face and hand, Robust Video Matting cuts out the person, a small shader draws the flash, and a photo of the
+MediaPipe finds the face and hand, Robust Video Matting cuts out the person, a small shader on the graphics chip draws the flash, and a photo of the
 empty room takes over. While you are gone, live camera pictures are never
 sent. If the drawing fails, the call sees the empty room.
 
 The [design](docs/superpowers/specs/2026-12-23-slipring-design.md), [plan](docs/superpowers/plans/2026-12-23-slipring.md) and
 [measurements](docs/proofs.md) are all here. Tests: `uv run pytest -q -n 4`. Built with [Claude Code](https://claude.com/claude-code).
+
+## What this fork changes
+- The outline runs on the processor with OpenVINO, 4 threads, in bf16 where the processor has it. Same model, same outline size.
+- No NVIDIA libraries: `uv sync` is much smaller. The recording tools encode with x264.
+- The label also works with GTK 3's layer shell, because Ubuntu 24.04 has no package for the GTK 4 one. There, `indicator_monitor`
+  can only be "all" or the screen's model name.
+- New: `tools/dry_run.py`, and tests for the outline.
+
+Measured on the Ryzen 7 PRO 7840U with everything running on recorded footage: see [proofs](docs/proofs.md#10-without-nvidia-2026-12-25).
+
+## Privacy
+OpenVINO would report to Google Analytics at every start; Slipring switches that off. MediaPipe sends Google
+[figures about its own use and speed](https://goo.gle/mediapipe-privacy) and offers no switch. The original does that too.
 
 ## Licence
 Slipring is free software under the [GNU General Public License, version 3 or later](LICENSE): use it, change it and share it. If
@@ -88,4 +118,4 @@ you pass on a version, changed or not, it must come with its source under the sa
 Not included in this repository, and under their own terms:
 - [Robust Video Matting](https://github.com/PeterL1n/RobustVideoMatting) model, GPL-3.0, downloaded by `fetch_models.py`
 - [MediaPipe](https://github.com/google-ai-edge/mediapipe) and its hand and face models, Apache-2.0
-- NVIDIA's CUDA libraries, proprietary, installed by `uv sync`
+- [OpenVINO](https://github.com/openvinotoolkit/openvino), Apache-2.0, installed by `uv sync`

@@ -56,7 +56,7 @@ effect, machine = Blink(), Machine(State.PRESENT)
 tracker, holding = (None if a.fire is not None else HandTracker()), HoldDetector()
 encoder = subprocess.Popen(
     ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}", "-r", "30", "-i", "-",
-     "-c:v", "h264_nvenc", "-cq", "19", "-pix_fmt", "yuv420p", a.out + ".silent.mp4"], stdin=subprocess.PIPE)
+     "-c:v", "libx264", "-preset", "fast", "-crf", "19", "-pix_fmt", "yuv420p", a.out + ".silent.mp4"], stdin=subprocess.PIPE)
 track, room, hum_from, count = [], None, None, 0
 fires = sorted(a.fire or [])
 for t, frame in frames(a.start, a.to):

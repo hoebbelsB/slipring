@@ -1,4 +1,4 @@
-"""Time the outline and the effect at 1080p.   Limits: outline p95 20 ms, effect p95 12 ms."""
+"""Time the outline and the effect at 1080p.   Limits: outline p95 33 ms (one picture), effect p95 12 ms."""
 import sys
 import time
 
@@ -25,6 +25,6 @@ for n in range(300):
     if n >= 30:
         times["outline"].append(b - a)
         times[f"{shot.kind.name.lower()} {shot.step}"].append(c - b)
-print("outline on", "GPU" if matte.on_gpu else "CPU", "| effect on", effect._gl.info["GL_RENDERER"])
+print("outline on the processor,", matte.precision, "| effect on", effect._gl.info["GL_RENDERER"])
 for name, t in times.items():
     print(f"{name:10} median {np.median(t) * 1e3:5.1f} ms   p95 {np.percentile(t, 95) * 1e3:5.1f} ms")

@@ -93,3 +93,25 @@ Not recorded: exact counts, and the closing numbers of the 30-minute run. The la
 ## 9. Final version, 2026-12-23
 The user tested the version with the review fixes ("the tests worked perfectly fine") and recorded 13 s in OBS.
 In that recording all 5 blinks have their sound: each starts between 27 ms before and 46 ms after the biggest picture change. **PASS**
+
+## 10. Without NVIDIA, 2026-12-25
+Fork, on a Ryzen 7 PRO 7840U with its Radeon 780M, Pop!_OS 24.04, balanced power profile. Sections 1 to 9 are the original's.
+
+Ways to run the outline, alone, 30 pictures a second (original limit: p95 20 ms):
+| | Median | p95 | Note |
+|---|---|---|---|
+| ONNX Runtime, 8 threads | 27.6 ms | 32.6 ms | 8 cores busy |
+| ONNX Runtime WebGPU on the Radeon | about 30 ms | about 32 ms | Version 1.27 gets one layer wrong (3x3, 171 to 80 channels); needs padding |
+| The same in half precision | about 31 ms | not measured | 15 ms when run without pauses, but the chip slows down between pictures |
+| OpenVINO f32, 8 threads | 22.5 ms | 26.4 ms | |
+| OpenVINO bf16, 8 threads | 15.6 ms | 17.8 ms | |
+| **OpenVINO bf16, 4 threads** | 21.4 ms | 25.2 ms | Used: over the original limit, but within one picture, and it leaves cores for the call |
+
+bf16 against f32 over the whole demo clip: mean difference 0.0015 of 1.
+Effect on the Radeon: at most 9.5 ms p95 (limit 12).
+
+`tools/dry_run.py`, everything running for 5 minutes on 1080p MJPEG footage, toggling every 1.7 s: 30.00 pictures a second, 0.01% late,
+added delay p95 22 ms, 29.4 outlines a second, 0 of 177 toggles refused, 6.5 cores (the footage's decoding included), 655 MB. **PASS.**
+
+The GTK 3 label was tried on COSMIC: in its corner, above other windows, clicks pass through.
+Not yet tried: a real call.

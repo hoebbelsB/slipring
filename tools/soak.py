@@ -3,13 +3,12 @@
 Pass: 30 pictures a second, under 0.5% late, under 100 ms added delay, no memory growth.
 """
 import logging
-import os
 import resource
 import signal
-import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -18,11 +17,21 @@ from slipring.app import assemble
 logging.basicConfig(format="%(asctime)s %(name)s: %(message)s")
 
 
+def graphics_memory():
+    """This program's graphics memory in MB, from the kernel (amdgpu, i915, xe). 0 if the driver does not say."""
+    clients = {}
+    for info in Path("/proc/self/fdinfo").iterdir():
+        try:
+            lines = dict(line.split(":", 1) for line in info.read_text().splitlines() if line.startswith("drm-"))
+        except OSError:  # closed meanwhile
+            continue
+        if "drm-client-id" in lines:  # one client can have several files open
+            clients[lines["drm-client-id"]] = sum(int(v.split()[0]) for k, v in lines.items() if k.startswith("drm-resident-"))
+    return sum(clients.values()) // 1024
+
+
 def memory():
-    own = int(open("/proc/self/statm").read().split()[1]) * resource.getpagesize() // 2**20
-    rows = subprocess.run(["nvidia-smi", "--query-compute-apps=pid,used_memory", "--format=csv,noheader,nounits"],
-                          capture_output=True, text=True).stdout.splitlines()
-    return own, sum(int(r.split(",")[1]) for r in rows if r.split(",")[0].strip() == str(os.getpid()))
+    return int(open("/proc/self/statm").read().split()[1]) * resource.getpagesize() // 2**20, graphics_memory()
 
 
 def watch(engine, minutes, every=30):
